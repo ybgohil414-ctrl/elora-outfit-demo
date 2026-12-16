@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VirtualFit: Spatial Try-On</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    :root{
+      --ease:cubic-bezier(.2,.8,.2,1);
+      --sans:"Inter",system-ui,-apple-system,sans-serif;
+      --MH:min(78vh,62vw);
+      --CW:200px;
+      --room:url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_080623_c94c85a3-23d5-4a0c-afff-41be1b5b8191.png&w=2400&q=85");
+      --model:url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_080717_e02cb856-b812-4c9b-9b86-8a741c7f65eb.png&w=2688&q=85");
+      --garm:url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_080719_f5a4cca2-cf42-4957-ab3b-ddec34d2b71a.png&w=2048&q=85");
+    }
+    body{
+      background:#e9e4dc;color:#fff;font-family:var(--sans);overflow:hidden;
+      -webkit-font-smoothing:antialiased;user-select:none;
+    }
+    button{font:inherit;color:inherit;background:none;border:0}
+    @media(pointer:fine){html,body,button{cursor:none}}
+
+    .room{position:fixed;inset:-3%;z-index:0;background:var(--room) center/cover;filter:blur(2.5px) saturate(1.05);transform:scale(1.08)}
+    .room:after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,rgba(255,252,246,.10),rgba(40,30,20,.16))}
+    .brand{position:fixed;z-index:31;left:max(18px,1.8vw);top:4.4vh;color:rgba(17,17,18,.72);text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:800;text-shadow:0 1px 8px rgba(255,255,255,.5)}
+    .phone{position:fixed;z-index:31;right:max(18px,1.8vw);top:4.5vh;color:rgba(17,17,18,.72);font-size:12px;font-weight:700;text-decoration:none;text-shadow:0 1px 8px rgba(255,255,255,.5)}
+    .womenSoon{position:fixed;z-index:31;right:max(18px,1.8vw);top:calc(4.5vh + 30px);border:1px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(255,255,255,.42);backdrop-filter:blur(14px);color:rgba(17,17,18,.72);padding:7px 11px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    .addClothes{position:fixed;z-index:31;right:max(18px,1.8vw);top:calc(4.5vh + 68px);padding:10px 14px;border:1px solid rgba(255,255,255,.65);border-radius:999px;background:rgba(255,255,255,.5);backdrop-filter:blur(14px);color:#171717;font-size:11px;font-weight:700;box-shadow:0 6px 20px -10px rgba(0,0,0,.25)}
+    .uploadTip{position:fixed;z-index:31;right:max(18px,1.8vw);bottom:calc(4.6vh + 104px);display:flex;gap:7px;color:rgba(17,17,18,.72);font-size:10px;font-weight:700}
+    .uploadTip span{padding:7px 9px;border:1px solid rgba(255,255,255,.6);border-radius:999px;background:rgba(255,255,255,.38);backdrop-filter:blur(12px)}
+
+    .ghost{position:fixed;z-index:2;left:50%;top:calc(50% - var(--MH)*.42);transform:translate(-50%,0);font-size:calc(var(--MH)*.42);font-weight:900;line-height:.8;letter-spacing:-.04em;color:rgba(255,255,255,.3);-webkit-text-stroke:1px rgba(255,255,255,.35);text-shadow:0 1px 0 rgba(255,255,255,.35);white-space:nowrap}
+    .ghost span{display:inline-block}
+
+    .glass{background:linear-gradient(155deg,rgba(250,248,245,.30),rgba(150,144,136,.20) 48%,rgba(205,200,192,.24));backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.12),0 20px 50px -24px rgba(40,30,20,.45)}
+    .tabs{position:fixed;z-index:30;left:50%;top:4.2vh;transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:999px}
+    .tabs button{position:relative;z-index:1;height:38px;padding:0 22px;border-radius:999px;font-size:14px;font-weight:500;color:rgba(30,30,32,.72);white-space:nowrap}
+    .tabs button.active{color:#111}
+    .tabPill{position:absolute;left:5px;top:5px;height:38px;width:20px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px -6px rgba(0,0,0,.3);transform:translateX(0);transition:transform .6s var(--ease),width .6s var(--ease)}
+
+    .rail{position:fixed;z-index:31;left:max(18px,1.8vw);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;padding:8px;border-radius:999px}
+    .rail button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:rgba(30,30,32,.8);transition:.25s var(--ease)}
+    .rail button.active{background:rgba(255,255,255,.9);color:#111}
+    .rail button:not(.active):hover{background:rgba(255,255,255,.35)}
+    .rail svg{width:20px;height:20px;fill:currentColor}
+
+    .stage{position:fixed;inset:0;z-index:10;touch-action:pan-y}
+    .arc{position:absolute;left:50%;top:50%;width:0;height:0}
+    .card{position:absolute;left:0;top:0;width:var(--CW);height:calc(var(--CW)*1.42);margin-left:calc(var(--CW)*-.5);margin-top:calc(var(--CW)*-.71);border-radius:22px;overflow:hidden;will-change:transform,opacity,filter;transform-origin:center}
+    .g{position:absolute;left:8%;right:8%;top:5%;height:66%;background:var(--garm) no-repeat;background-size:320% 212.5%;filter:drop-shadow(0 14px 14px rgba(40,30,20,.22))}
+    .cardName{position:absolute;left:8%;right:8%;bottom:17%;text-align:center;font-size:calc(var(--CW)*.068);font-weight:500;text-shadow:0 1px 8px rgba(0,0,0,.18);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cardPrice{position:absolute;left:8%;right:8%;bottom:7%;text-align:center;font-size:calc(var(--CW)*.095);font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.18)}
+    .sheen{position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.5) 50%,transparent 60%);transform:translateX(-120%)}
+    .card.sheenOn .sheen{animation:sheen 1s var(--ease)}
+    @keyframes sheen{to{transform:translateX(120%)}}
+
+    .model{position:fixed;z-index:50;left:50%;bottom:0;height:var(--MH);aspect-ratio:524/1360;transform:translateX(-50%);pointer-events:none}
+    .mLayer{position:absolute;inset:0;background:var(--model) no-repeat;background-size:513% 111.76%;background-position-y:100%;transform-origin:bottom}
+    #mCur{clip-path:inset(0)}
+    #mNext{clip-path:inset(0 0 100% 0)}
+    .grid{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(255,255,255,.22) 5px 6px);mix-blend-mode:screen;clip-path:inset(0 0 100% 0)}
+    .scan{position:absolute;left:-14%;width:128%;height:2px;top:0;transform:scaleX(.2);transform-origin:center;opacity:0;background:linear-gradient(90deg,transparent,#fff 18%,#fff 82%,transparent);box-shadow:0 0 18px 4px rgba(255,255,255,.75),0 0 60px 10px rgba(190,225,255,.45)}
+    .scan:after{content:"";position:absolute;left:0;right:0;bottom:2px;height:calc(var(--MH)*.12);background:linear-gradient(to top,rgba(220,238,255,.32),transparent)}
+    .model.custom #mCur,.model.custom #mNext{background-size:contain!important;background-position:center bottom!important}
+    .customGarment{position:absolute;z-index:3;object-fit:contain;pointer-events:none;display:none}
+    #shirtOverlay{left:30%;top:25%;width:40%;height:31%}
+    #pantsOverlay{left:31%;top:55%;width:38%;height:36%}
+
+    .arrow{position:fixed;z-index:31;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;display:grid;place-items:center;color:#222}
+    .arrow.left{left:calc(max(18px,1.8vw) + 76px)}
+    .arrow.right{right:max(18px,1.8vw)}
+    .chev{width:16px;height:16px;border-top:2px solid #222;border-right:2px solid #222}
+    .left .chev{transform:rotate(-135deg)}
+    .right .chev{transform:rotate(45deg)}
+
+    .buy{position:fixed;z-index:60;left:50%;bottom:4.6vh;transform:translateX(-50%);width:min(640px,calc(100vw - 32px));min-height:88px;display:flex;align-items:center;gap:22px;padding:12px 22px 12px 12px;border-radius:24px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.18)}
+    .thumbWrap{width:64px;height:64px;flex:0 0 64px;border-radius:14px;background:rgba(255,255,255,.3);overflow:hidden}
+    .thumb{width:52px;height:52px;margin:6px;background:var(--garm) no-repeat;background-size:320% 212.5%;filter:drop-shadow(0 6px 6px rgba(40,30,20,.18))}
+    .info{width:150px;flex:0 0 150px}
+    .ln{height:1.15em;overflow:hidden}
+    .name{font-size:16px;font-weight:600;line-height:1.15}
+    .price{font-size:14px;font-weight:500;line-height:1.15;opacity:.9}
+    .sizes{flex:0 0 150px}
+    .lab{font-size:12px;font-weight:500;opacity:.85;margin-bottom:6px}
+    .sizeRow{display:flex;gap:6px}
+    .chip{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:12px;font-weight:600;transition:transform .15s var(--ease),background .25s,var(--ease)}
+    .chip.active{background:#fff;color:#111}
+    .chip:active{transform:scale(.9)}
+    .colors{flex:1;min-width:130px}
+    .dots{display:flex;gap:8px}
+    .dot{width:18px;height:18px;border:0;border-radius:50%;transition:.25s var(--ease)}
+    .dot.active{box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 4px rgba(0,0,0,.12)}
+
+    .cur{position:fixed;z-index:100;width:58px;height:58px;left:0;top:0;margin:-29px 0 0 -29px;border:1.5px solid rgba(255,255,255,.95);border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);box-shadow:0 6px 20px -8px rgba(0,0,0,.35);display:grid;place-items:center;pointer-events:none;transition:transform .5s var(--ease),background .5s var(--ease),border-radius .5s var(--ease)}
+    .curDot{width:6px;height:6px;border-radius:50%;background:#fff;transition:transform .4s var(--ease),opacity .4s var(--ease)}
+    .curLabel{position:absolute;color:#111;font-size:10px;font-weight:700;letter-spacing:.12em;transform:scale(0);opacity:0;transition:transform .45s var(--ease),opacity .45s var(--ease)}
+    .curLabel.drag{color:#fff}
+    .cur.try{transform:scale(1.5);background:rgba(255,255,255,.92)}
+    .cur.try .tryLabel,.cur.drag .dragLabel{transform:scale(1);opacity:1}
+    .cur.drag{transform:scale(1.2)}
+    .cur.btn{transform:scale(.6)}
+    .cur.down{transform:scale(1.05)}
+    .cur.try.down{transform:scale(1.575)}
+
+    #photoInput{display:none}
+    #shirtInput,#pantsInput{display:none}
+    #shirtUploadBtn,#pantsUploadBtn{position:relative}
+    .uploadBadge{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#111;border:2px solid #fff;display:none}
+    @media(max-width:767px){
+      :root{--MH:min(62vh,128vw)}
+      .brand{top:18px;left:10px}
+      .phone{top:20px;right:10px}
+      .womenSoon{top:42px;right:10px;font-size:9px}
+      .addClothes{top:76px;right:10px;padding:8px 10px;font-size:10px}
+      .uploadTip{display:none}
+      .tabs{left:10px;right:10px;transform:none;top:52px;overflow-x:auto;justify-content:flex-start}
+      .tabs button{height:32px;padding:0 13px;font-size:12px}
+      .tabPill{top:5px;height:32px}
+      .rail{left:10px;bottom:calc(4.6vh + 150px);top:auto;transform:none;padding:6px;gap:5px}
+      .rail button{width:34px;height:34px}
+      .arrow{display:none}
+      .buy{bottom:2vh;min-height:140px;display:grid;grid-template-columns:64px 1fr 150px;gap:8px 12px;padding:10px 12px;border-radius:20px}
+      .thumbWrap{grid-row:1}
+      .info{grid-row:1;width:auto;flex:initial}
+      .sizes{grid-row:2;grid-column:1 / 3}
+      .colors{grid-row:2;grid-column:3}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *{scroll-behavior:auto!important}
+      .tabPill,.cur,.chip{transition-duration:.01ms!important}
+      .sheen{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="room" id="room"></div>
+  <div class="ghost" aria-hidden="true"><span>F</span><span>I</span><span>T</span></div>
+  <div class="brand">Elora Outfit</div>
+  <a class="phone" href="tel:+917567953162">+91 7567953162</a>
+  <div class="womenSoon">Women · Coming Soon</div>
+  <button class="addClothes" id="addClothes">＋ Add clothes photos</button>
+  <div class="uploadTip"><span>Shirt photo</span><span>Pant photo</span></div>
+
+  <nav class="tabs glass" aria-label="Shop categories">
+    <div class="tabPill"></div>
+    <button class="active" data-i="0">Tops</button>
+    <button data-i="1">Bottoms</button>
+    <button data-i="2">Outerwear</button>
+    <button data-i="3">Shoes</button>
+    <button data-i="4">Accessories</button>
+  </nav>
+
+  <nav class="rail glass" aria-label="Tools">
+    <button class="active" aria-label="T-shirts">
+      <svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 5 4-3 4-2-1.5V20H8v-9.5l-2 1.5-3-4 5-4z"/></svg>
+    </button>
+    <button id="shirtUploadBtn" aria-label="Upload shirt photo"><svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 5 4-3 4-2-1.5V20H8v-9.5l-2 1.5-3-4 5-4z"/></svg><span class="uploadBadge"></span></button>
+    <button id="pantsUploadBtn" aria-label="Upload pant photo"><svg viewBox="0 0 24 24"><path d="M6 3h12l-1 18h-5l-1-9-1 9H5L6 3zm2 2 1 7h6l1-7H8z"/></svg><span class="uploadBadge"></span></button>
+    <button id="photoBtn" aria-label="Upload your photo"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-5 0-9 2.5-9 5.5V22h18v-2.5C21 16.5 17 14 12 14z"/></svg></button>
+  </nav>
+
+  <main class="stage" id="stage" aria-label="Garment selection">
+    <div class="arc" id="arc"></div>
+  </main>
+
+  <button class="arrow glass left" id="prev" aria-label="Previous garment"><span class="chev"></span></button>
+  <button class="arrow glass right" id="next" aria-label="Next garment"><span class="chev"></span></button>
+
+  <div class="model" id="model" aria-hidden="true">
+    <div class="mLayer" id="mCur"></div>
+    <div class="mLayer" id="mNext"></div>
+    <img class="customGarment" id="shirtOverlay" alt="">
+    <img class="customGarment" id="pantsOverlay" alt="">
+    <div class="grid"></div>
+    <div class="scan"></div>
+  </div>
+
+  <section class="buy glass" aria-label="Buy selected garment">
+    <div class="thumbWrap"><div class="thumb" id="thumb"></div></div>
+    <div class="info">
+      <div class="ln"><div class="name" id="buyName">Basic T-shirt</div></div>
+      <div class="ln"><div class="price" id="buyPrice">₹3,735</div></div>
+    </div>
+    <div class="sizes">
+      <div class="lab">Size</div>
+      <div class="sizeRow">
+        <button class="chip">S</button><button class="chip active">M</button><button class="chip">L</button><button class="chip">XL</button>
+      </div>
+    </div>
+    <div class="colors">
+      <div class="lab ln"><span id="colorLabel">Color · White</span></div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </section>
+
+  <div class="cur" id="cursor" aria-hidden="true">
+    <span class="curDot"></span>
+    <span class="curLabel tryLabel">TRY ON</span>
+    <span class="curLabel drag dragLabel">DRAG</span>
+  </div>
+  <input type="file" id="photoInput" accept="image/*">
+  <input type="file" id="shirtInput" accept="image/*">
+  <input type="file" id="pantsInput" accept="image/*">
+  <input type="file" id="garmentInput" accept="image/*" multiple>
+
+  <script>
+    const ITEMS=[
+      {n:"Basic T-shirt",p:45,g:[1.14,3.06],m:.37,c:[["White","#f4f2ee"],["Ash","#c9c7c2"],["Charcoal","#3b3c3f"],["Navy","#27324d"]]},
+      {n:"Basic Sweater",p:105,g:[49.7,1.39],m:25.0,c:[["White","#f6f4ef"],["Oat","#ddd3c2"],["Sage","#b9c2ae"],["Black","#1f1f21"]]},
+      {n:"Linen Shirt",p:95,g:[98.2,3.33],m:49.86,c:[["White","#f7f6f1"],["Sand","#d9ccb4"],["Sky","#bcd0e2"],["Olive","#717556"]]},
+      {n:"Grey Hoodie",p:110,g:[1.14,93.3],m:74.77,c:[["Heather","#a9a9a8"],["Bone","#e6e1d6"],["Forest","#33463a"],["Black","#1f1f21"]]},
+      {n:"Ringer Tee",p:55,g:[49.7,95.3],m:99.35,c:[["White / Black","#f4f2ee"],["Cream / Navy","#efe6d3"],["Grey / Red","#c9c7c2"],["White / Green","#e9efe8"]]}
+    ];
+    const inr=p=>p==null?"Your item":`₹${new Intl.NumberFormat("en-IN").format(p*83)}`;
+    const mod=(n,m)=>((n%m)+m)%m;
+    const sign=n=>n<0?-1:n>0?1:0;
+    const stage=document.getElementById("stage"),arc=document.getElementById("arc");
+    const room=document.getElementById("room"),ghost=document.querySelector(".ghost");
+    const mCur=document.getElementById("mCur"),mNext=document.getElementById("mNext"),model=document.getElementById("model");
+    const grid=document.querySelector(".grid"),scan=document.querySelector(".scan");
+    const tabs=document.querySelectorAll(".tabs button"),tabPill=document.querySelector(".tabPill");
+    const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let pos=0,target=0,dragging=false,p0=0,dx=0,lastTime=0,velocity=0,wheelAcc=0,wheelTime=0;
+    let sx=0,sy=0,sxNow=0,syNow=0,intro=0,shown=-1,animations=[],cards=[];
+
+    function resize(){
+      document.documentElement.style.setProperty("--MH",innerWidth<=767?"min(62vh,128vw)":"min(78vh,62vw)");
+      document.documentElement.style.setProperty("--CW",innerWidth<=767?`min(30vw,170px)`:`min(${innerWidth*.148}px,${innerHeight*.33}px)`);
+    }
+    resize();addEventListener("resize",resize);
+
+    function makeCards(){
+      arc.innerHTML="";
+      cards=[];
+      for(let i=0;i<ITEMS.length*2;i++){
+        const item=ITEMS[i%ITEMS.length],card=document.createElement("button");
+        card.className="card glass";
+        card.setAttribute("aria-label",item.n);
+        card.dataset.i=i;
+        card.innerHTML='<div class="g"></div><div class="sheen"></div><div class="cardName"></div><div class="cardPrice"></div>';
+        card.querySelector(".cardName").textContent=item.n;
+        card.querySelector(".cardPrice").textContent=inr(item.p);
+        const garment=card.querySelector(".g");
+        if(item.image){
+          garment.style.backgroundImage=`url("${item.image}")`;
+          garment.style.backgroundSize="contain";
+          garment.style.backgroundPosition="center";
+        }else garment.style.backgroundPosition=`${item.g[0]}% ${item.g[1]}%`;
+        card.addEventListener("pointerenter",()=>{if(!reduce)card.classList.add("sheenOn");});
+        card.addEventListener("animationend",()=>card.classList.remove("sheenOn"));
+        card.addEventListener("click",e=>{
+          e.stopPropagation();
+          const count=ITEMS.length*2,half=ITEMS.length;
+          const diff=((i-pos+half)%count+count)%count;
+          target=Math.round(pos)+(diff<=half?diff:diff-count);
+        });
+        arc.appendChild(card);cards.push(card);
+      }
+    }
+    makeCards();
+
+    function xAt(a,W){
+      const XS=(innerWidth<=767?[0,.36,.5,.56,.6,.62]:[0,.215,.345,.432,.49,.52]).map(v=>v*W);
+      a=Math.min(a,5);
+      const i=Math.floor(a),f=a-i;
+      return i>=5?XS[5]:XS[i]*(1-f)+XS[i+1]*f;
+    }
+    function setModel(el,item){
+      el.style.backgroundImage="var(--model)";
+      el.style.backgroundPosition=`${item.m}% 100%`;
+      el.style.backgroundSize="513% 111.76%";
+    }
+    function cancelScan(){
+      animations.forEach(a=>a.cancel());animations=[];
+    }
+    function tryOn(item){
+      const index=ITEMS.indexOf(item);
+      if(item.image){
+        updateBuy(item);
+        shown=index;
+        return;
+      }
+      if(reduce){
+        setModel(mCur,item);setModel(mNext,item);mNext.style.clipPath="inset(0)";
+        updateBuy(item);shown=index;return;
+      }
+      cancelScan();updateBuy(item);
+      setModel(mNext,item);
+      mNext.style.clipPath="inset(0 0 100% 0)";
+      const nextAnim=mNext.animate([{clipPath:"inset(0 0 100% 0)"},{clipPath:"inset(0 0 0% 0)"}],{duration:950,easing:"cubic-bezier(.65,0,.35,1)",fill:"forwards"});
+      const gridAnim=grid.animate([{clipPath:"inset(0 0 100% 0)"},{clipPath:"inset(0 0 0 0)",offset:.5},{clipPath:"inset(100% 0 0 0)"}],{duration:1092,easing:"linear",fill:"forwards"});
+      const scanAnim=scan.animate([
+        {top:"0%",transform:"scaleX(.2)",opacity:0},
+        {top:"6%",transform:"scaleX(1)",opacity:1,offset:.08},
+        {top:"94%",transform:"scaleX(1)",opacity:1,offset:.92},
+        {top:"100%",transform:"scaleX(.2)",opacity:0}
+      ],{duration:1092,easing:"cubic-bezier(.65,0,.35,1)",fill:"forwards"});
+      const settle=mNext.animate([{transform:"scale(1.012)"},{transform:"scale(1)"}],{duration:1250,easing:"ease-out",fill:"forwards"});
+      animations=[nextAnim,gridAnim,scanAnim,settle];
+      nextAnim.onfinish=()=>{
+        setModel(mCur,item);cancelScan();mCur.style.clipPath="inset(0)";mCur.style.opacity="1";
+        shown=index;
+      };
+    }
+
+    function roll(el,oldText,newText,renderer){
+      if(reduce){el.textContent=newText;renderer&&renderer();return}
+      const old=document.createElement("div"),fresh=document.createElement("div");
+      old.textContent=oldText;fresh.textContent=newText;
+      old.style.cssText=fresh.style.cssText="position:absolute;left:0;width:100%;";
+      el.style.position="relative";
+      el.replaceChildren(old,fresh);
+      const e=document.querySelector(":root");
+      old.animate([{transform:"translateY(0)"},{transform:"translateY(-110%)"}],{duration:620,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
+      fresh.animate([{transform:"translateY(110%)"},{transform:"translateY(0)"}],{duration:620,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
+      setTimeout(()=>{el.textContent=newText;el.style.position="";renderer&&renderer()},620);
+    }
+    function setThumb(item){
+      const thumb=document.getElementById("thumb");
+      if(item.image){
+        thumb.style.backgroundImage=`url("${item.image}")`;
+        thumb.style.backgroundSize="contain";
+        thumb.style.backgroundPosition="center";
+      }else{
+        thumb.style.backgroundImage="";
+        thumb.style.backgroundSize="";
+        thumb.style.backgroundPosition=`${item.g[0]}% ${item.g[1]}%`;
+      }
+      thumb.animate([{transform:"translateY(70%) scale(.8)"},{transform:"translateY(0) scale(1)"}],{duration:650,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"});
+    }
+    function updateBuy(item){
+      const name=document.getElementById("buyName"),price=document.getElementById("buyPrice"),label=document.getElementById("colorLabel");
+      roll(name,name.textContent,item.n);
+      roll(price,price.textContent,inr(item.p));
+      roll(label,label.textContent,`Color · ${item.c[0][0]}`);
+      setThumb(item);
+      const dots=document.getElementById("dots");dots.innerHTML="";
+      item.c.forEach((c,j)=>{
+        const d=document.createElement("button");d.className="dot"+(j?"":" active");d.style.background=c[1];d.dataset.name=c[0];d.setAttribute("aria-label",c[0]);
+        d.onclick=()=>{
+          dots.querySelectorAll(".dot").forEach(x=>x.classList.remove("active"));d.classList.add("active");
+          roll(label,label.textContent,`Color · ${c[0]}`);
+        };dots.appendChild(d);
+      });
+    }
+
+    document.querySelectorAll(".chip").forEach(chip=>chip.onclick=()=>{
+      document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));chip.classList.add("active");
+    });
+
+    function step(n){target+=n}
+    document.getElementById("prev").onclick=()=>step(-1);
+    document.getElementById("next").onclick=()=>step(1);
+    addEventListener("keydown",e=>{
+      if(e.key==="ArrowLeft")step(-1);
+      if(e.key==="ArrowRight")step(1);
+    });
+    tabs.forEach((tab,i)=>tab.onclick=()=>{
+      tabs.forEach(t=>t.classList.remove("active"));tab.classList.add("active");
+      const r=tab.getBoundingClientRect(),pr=document.querySelector(".tabs").getBoundingClientRect();
+      tabPill.style.width=r.width+"px";tabPill.style.transform=`translateX(${r.left-pr.left-5}px)`;
+      target+=ITEMS.length;
+    });
+    function initPill(){const r=tabs[0].getBoundingClientRect(),pr=document.querySelector(".tabs").getBoundingClientRect();tabPill.style.width=r.width+"px";tabPill.style.transform=`translateX(${r.left-pr.left-5}px)`}
+    addEventListener("load",initPill);addEventListener("resize",initPill);
+
+    let down=false,startX=0,moved=0,downPos=0,lastX=0,lastVTime=0;
+    stage.addEventListener("pointerdown",e=>{
+      if(e.target.closest("button"))return;
+      dragging=true;down=true;startX=e.clientX;moved=0;downPos=pos;lastX=e.clientX;lastVTime=performance.now();velocity=0;
+      stage.setPointerCapture(e.pointerId);
+      cursor.classList.add("drag","down");
+    });
+    stage.addEventListener("pointermove",e=>{
+      if(!down)return;
+      const now=performance.now(),dt=Math.max(8,now-lastVTime);
+      velocity=(e.clientX-lastX)/dt;
+      moved=Math.max(moved,Math.abs(e.clientX-startX));dx=e.clientX-startX;
+      pos=downPos-dx/xAt(1,innerWidth);
+      lastX=e.clientX;lastVTime=now;
+    });
+    stage.addEventListener("pointerup",e=>{
+      if(!down)return;
+      dragging=false;down=false;
+      if(moved>=6)target=Math.round(pos-velocity*3.2);
+      cursor.classList.remove("down","drag");
+      try{stage.releasePointerCapture(e.pointerId)}catch{}
+    });
+    stage.addEventListener("wheel",e=>{
+      e.prevent;const now=performance.now(),d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+      wheelAcc+=d;
+      if(Math.abs(wheelAcc)>60&&now-wheelTime>260){target+=wheelAcc>0?1:-1;wheelAcc=0;wheelTime=now}
+    },{passive:false});
+
+    const cursor=document.getElementById("cursor");
+    let cx=innerWidth/2,cy=innerHeight/2,cxNow=innerWidth/2,cyNow=innerHeight/2,downState=false;
+    addEventListener("pointermove",e=>{
+      cx=e.clientX;cy=e.clientY;
+      sx=Math.max(-.5,Math.min(.5,(e.clientX/innerWidth-.5)));sy=Math.max(-.5,Math.min(.5,(e.clientY/innerHeight-.5)));
+      const el=document.elementFromPoint(e.clientX,e.clientY);
+      cursor.classList.remove("try","drag","btn");
+      if(dragging||el===stage||el?.classList.contains("stage"))cursor.classList.add("drag");
+      else if(el?.closest("button")||el?.closest("a"))cursor.classList.add("btn");
+      else if(el?.closest(".card"))cursor.classList.add("try");
+      if(el?.closest(".card"))el.closest(".card").classList.add("hoverCard");
+    });
+    addEventListener("pointerdown",()=>{downState=true;cursor.classList.add("down")});
+    addEventListener("pointerup",()=>{downState=false;cursor.classList.remove("down")});
+    document.querySelectorAll("button,a").forEach(el=>{
+      el.addEventListener("pointerenter",()=>cursor.classList.add("btn"));
+      el.addEventListener("pointerleave",()=>cursor.classList.remove("btn"));
+    });
+
+    document.getElementById("photoBtn").onclick=()=>document.getElementById("photoInput").click();
+    document.getElementById("photoInput").onchange=e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      const url=URL.createObjectURL(file);model.classList.add("custom");
+      mCur.style.backgroundImage=`url("${url}")`;mNext.style.backgroundImage=`url("${url}")`;
+    };
+    document.getElementById("shirtUploadBtn").onclick=()=>document.getElementById("shirtInput").click();
+    document.getElementById("shirtInput").onchange=e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      const overlay=document.getElementById("shirtOverlay");
+      overlay.src=URL.createObjectURL(file);overlay.style.display="block";
+      document.querySelector("#shirtUploadBtn .uploadBadge").style.display="block";
+    };
+    document.getElementById("pantsUploadBtn").onclick=()=>document.getElementById("pantsInput").click();
+    document.getElementById("pantsInput").onchange=e=>{
+      const file=e.target.files?.[0];if(!file)return;
+      const overlay=document.getElementById("pantsOverlay");
+      overlay.src=URL.createObjectURL(file);overlay.style.display="block";
+      document.querySelector("#pantsUploadBtn .uploadBadge").style.display="block";
+    };
+    document.getElementById("addClothes").onclick=()=>document.getElementById("garmentInput").click();
+    document.getElementById("garmentInput").onchange=e=>{
+      const files=Array.from(e.target.files||[]).filter(file=>file.type.startsWith("image/"));
+      if(!files.length)return;
+      const newItems=files.map((file,i)=>({
+        n:file.name.replace(/\.[^.]+$/,"").trim()||`My Garment ${ITEMS.length+i+1}`,
+        p:null,
+        image:URL.createObjectURL(file),
+        m:ITEMS[0].m,
+        g:[1.14,3.06],
+        c:[["Original","#f4f2ee"]]
+      }));
+      const oldLength=ITEMS.length;
+      ITEMS.push(...newItems);
+      makeCards();
+      target=oldLength;
+      e.target.value="";
+    };
+
+    function frame(t){
+      if(reduce){pos=target}else if(!dragging){pos+=(target-pos)*.11}
+      sxNow+=(sx-sxNow)*.06;syNow+=(sy-syNow)*.06;
+      if(!reduce){
+        intro=Math.min(1,intro+.012);document.documentElement.style.setProperty("--intro",intro);
+      }else intro=1;
+      const ie=reduce?1:1-Math.pow(1-intro,3);
+      const W=innerWidth,H=innerHeight;
+      cards.forEach((card,i)=>{
+        const count=ITEMS.length*2,half=ITEMS.length;
+        const u=mod(i-pos+half,count)-half,a=Math.abs(u),sg=sign(u);
+        let s,z,opacity=a,ry;
+        if(a<1){s=.55+.45*a;z=-260*(1-a);ry=-sg*16*a}
+        else{s=1/(1+.3*Math.pow(a-1,1.15));z=-110*(a-1);ry=-sg*(16+9*Math.min(2,a-1))}
+        if(a>3.4)opacity=1-(a-3.4)/.8;
+        opacity*=ie;
+        let blur=a>1.6?(a-1.6)*2.4:0;
+        ry+=sxNow*10;
+        const bob=reduce?0:Math.sin(t*.0011+i*.9)*H*.006*Math.min(1,a);
+        const y=bob-(1-s)*H*.04;
+        const x=sg*xAt(a,W)*ie;
+        card.style.transform=`translate(${x}px,${y}px) perspective(1300px) translateZ(${z}px) rotateY(${ry}deg) rotateX(${-syNow*6}deg) scale(${s*(.6+.4*ie)})`;
+        card.style.opacity=opacity;card.style.filter=`blur(${blur}px)`;card.style.visibility=opacity<.01?"hidden":"visible";
+        card.style.zIndex=a<1?"1":Math.round(100-10*a);
+      });
+      room.style.transform=`translate3d(${-sxNow*22}px,${-syNow*14}px,0) scale(${1.08-.03*ie})`;
+      ghost.style.transform=`translate(calc(-50% - ${sxNow*40}px),${-syNow*16}px)`;
+      ghost.querySelectorAll("span").forEach((el,i)=>el.style.transform=`translateY(${(1-ie)*(60+30*i)}px)`);
+      cxNow+=(cx-cxNow)*.22;cyNow+=(cy-cyNow)*.22;
+      cursor.style.left=cxNow+"px";
+      cursor.style.top=cyNow+"px";
+      if(!dragging&&Math.abs(target-pos)<.02){
+        const idx=mod(Math.round(target),ITEMS.length);
+        if(shown!==idx){
+          shown=idx;
+          tryOn(ITEMS[idx]);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    setModel(mCur,ITEMS[0]);setModel(mNext,ITEMS[0]);mCur.style.opacity=0;
+    updateBuy(ITEMS[0]);tryOn(ITEMS[0]);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
